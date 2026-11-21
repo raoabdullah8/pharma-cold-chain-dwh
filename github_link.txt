@@ -1,0 +1,5 @@
+GitHub repository: https://github.com/raoabdullah8/pharma-cold-chain-dwh
+
+Group members:
+1. Rao Abdullah - 29006
+2. Mustafa Ghani - 29281

@@ -1,0 +1,74 @@
+# One-command stack: Postgres (DWH + Airflow metadata), Airflow, Grafana, file-watcher daemon.
+#   docker compose up -d        then open Airflow http://localhost:8080 (airflow/airflow)
+#                                      Grafana http://localhost:3000 (admin/admin)
+# Put the 7 provided CSVs in ./data/raw before triggering the first load.
+x-airflow-env: &airflow-env
+  AIRFLOW__CORE__EXECUTOR: LocalExecutor
+  AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@postgres:5432/airflow
+  AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+  AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth
+  _PIP_ADDITIONAL_REQUIREMENTS: "watchdog==4.0.2"
+  PROJECT_ROOT: /opt/project
+  PYTHONPATH: /opt/project
+  PGHOST: postgres
+  PGDATABASE: pharma_dwh
+  PGUSER: postgres
+  PGPASSWORD: postgres
+  PGDATA_DIR: /pgdata
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      PGDATA: /pgdata
+    volumes:
+      - pgdata:/pgdata
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      retries: 10
+
+  airflow:
+    image: apache/airflow:2.10.3-python3.11
+    command: standalone
+    environment:
+      <<: *airflow-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: airflow
+      _AIRFLOW_WWW_USER_PASSWORD: airflow
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./:/opt/project
+      - pgdata:/pgdata:ro          # read-only, only for the storage-footprint metric
+    ports: ["8080:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  file-watcher:
+    image: apache/airflow:2.10.3-python3.11
+    entrypoint: ["bash", "-c", "pip install -q watchdog==4.0.2 && python -m src.ingestion.file_watcher --daemon --trigger-airflow"]
+    working_dir: /opt/project
+    environment:
+      <<: *airflow-env
+      AIRFLOW_API: http://airflow:8080/api/v1
+    volumes:
+      - ./:/opt/project
+    depends_on: [airflow]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./dashboards/grafana/provisioning:/etc/grafana/provisioning
+      - ./dashboards/grafana/json:/var/lib/grafana/dashboards
+    ports: ["3000:3000"]
+    depends_on: [postgres]
+
+volumes:
+  pgdata:

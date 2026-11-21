@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: pharma-de-dashboards
+    folder: Pharma DWH - Data Engineering
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

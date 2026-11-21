@@ -1,0 +1,7 @@
+data/raw/
+data/landing/
+data/archive/
+data/generator_state/
+__pycache__/
+*.pyc
+.env

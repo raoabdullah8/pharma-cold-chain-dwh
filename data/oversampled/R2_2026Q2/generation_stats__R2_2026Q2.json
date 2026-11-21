@@ -1,0 +1,121 @@
+{
+ "refresh": "R2_2026Q2",
+ "window": [
+  "2026-04-01",
+  "2026-06-30"
+ ],
+ "files": {
+  "01_master_data": {
+   "file": "01_master_data__R2_2026Q2.csv",
+   "rows_written": 63,
+   "clean_rows": 63,
+   "dirty_rows_injected": 0,
+   "dirty_breakdown": {},
+   "carried_to_next_refresh": 0,
+   "size_mb": 0.02,
+   "base_rows_2023_2025": 63
+  },
+  "02_manufacturing_data": {
+   "file": "02_manufacturing_data__R2_2026Q2.csv",
+   "rows_written": 34,
+   "clean_rows": 33,
+   "dirty_rows_injected": 2,
+   "dirty_breakdown": {
+    "bad_date": 1,
+    "duplicate_key": 1
+   },
+   "carried_to_next_refresh": 0,
+   "size_mb": 0.01,
+   "base_rows_2023_2025": 561
+  },
+  "03_manufacturer_delivery_data": {
+   "file": "03_manufacturer_delivery_data__R2_2026Q2.csv",
+   "rows_written": 74,
+   "clean_rows": 73,
+   "dirty_rows_injected": 2,
+   "dirty_breakdown": {
+    "bad_number": 1,
+    "duplicate_key": 1
+   },
+   "carried_to_next_refresh": 16,
+   "size_mb": 0.03,
+   "base_rows_2023_2025": 999
+  },
+  "04_warehouse_data": {
+   "file": "04_warehouse_data__R2_2026Q2.csv",
+   "rows_written": 12801,
+   "clean_rows": 12800,
+   "dirty_rows_injected": 52,
+   "dirty_breakdown": {
+    "bad_number": 16,
+    "bad_date": 13,
+    "null_key": 10,
+    "negative_value": 12,
+    "duplicate_key": 1
+   },
+   "carried_to_next_refresh": 15049,
+   "size_mb": 3.82,
+   "base_rows_2023_2025": 112184
+  },
+  "05_pharmacy_sales_data": {
+   "file": "05_pharmacy_sales_data__R2_2026Q2.csv",
+   "rows_written": 20504,
+   "clean_rows": 20503,
+   "dirty_rows_injected": 83,
+   "dirty_breakdown": {
+    "negative_value": 21,
+    "null_key": 27,
+    "bad_number": 15,
+    "bad_date": 19,
+    "duplicate_key": 1
+   },
+   "carried_to_next_refresh": 0,
+   "size_mb": 8.99,
+   "base_rows_2023_2025": 500000
+  },
+  "06_hospital_demand_data": {
+   "file": "06_hospital_demand_data__R2_2026Q2.csv",
+   "rows_written": 2269,
+   "clean_rows": 2268,
+   "dirty_rows_injected": 10,
+   "dirty_breakdown": {
+    "null_key": 7,
+    "bad_number": 1,
+    "negative_value": 1,
+    "duplicate_key": 1
+   },
+   "carried_to_next_refresh": 0,
+   "size_mb": 0.73,
+   "base_rows_2023_2025": 27216
+  },
+  "07_iot_streaming_data": {
+   "file": "07_iot_streaming_data__R2_2026Q2.csv",
+   "rows_written": 21791,
+   "clean_rows": 21790,
+   "dirty_rows_injected": 88,
+   "dirty_breakdown": {
+    "bad_date": 20,
+    "bad_number": 24,
+    "null_key": 20,
+    "negative_value": 23,
+    "duplicate_key": 1
+   },
+   "carried_to_next_refresh": 1816,
+   "size_mb": 5.55,
+   "base_rows_2023_2025": 293425
+  }
+ },
+ "scd2_price_changes": [
+  "MED010",
+  "MED012",
+  "MED038",
+  "MED047",
+  "MED060"
+ ],
+ "lineage": {
+  "new_batches": 33,
+  "new_shipment_lines": 60,
+  "new_shipments": 41,
+  "new_warehouse_lots": 60
+ }
+}
