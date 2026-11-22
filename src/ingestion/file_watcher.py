@@ -95,7 +95,14 @@ class LandingZoneWatcher:
 
     def __init__(self, callback, landing=None):
         from watchdog.events import FileSystemEventHandler
-        from watchdog.observers import Observer
+        import os
+
+        # Docker Desktop on Windows does not forward inotify events across containers on a
+        # bind mount, so inside Docker we poll the folder instead (WATCHER_POLLING=1).
+        if os.getenv("WATCHER_POLLING", "0") == "1":
+            from watchdog.observers.polling import PollingObserver as Observer
+        else:
+            from watchdog.observers import Observer
 
         self.landing = Path(landing or config.LANDING_DIR)
         self.landing.mkdir(parents=True, exist_ok=True)

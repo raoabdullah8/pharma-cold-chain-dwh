@@ -7,7 +7,7 @@ Intelligent Data Architectures, Fall 2026
 | Name | Roll number | GitHub |
 |---|---|---|
 | Rao Abdullah | 29006 | [raoabdullah8](https://github.com/raoabdullah8) |
-| Mustafa Ghani | 29281 | |
+| Mustafa Ghani | 29281 | [Mustafa-nox123](https://github.com/Mustafa-nox123) |
 
 ## Milestone 1 deliverables
 

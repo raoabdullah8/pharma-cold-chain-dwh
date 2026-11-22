@@ -22,6 +22,13 @@ def start_run(batch_id, run_id, triggered_by="airflow", db=None):
     db.execute(f"INSERT INTO ops.pipeline_run (run_id, batch_id, triggered_by) VALUES ({q(run_id)}, {q(batch_id)}, {q(triggered_by)}) ON CONFLICT DO NOTHING;")
 
 
+def batch_already_loaded(batch_id, db=None):
+    """True if a pipeline run for this batch already finished successfully."""
+    db = db or Database()
+    n = db.scalar(f"SELECT COUNT(*) FROM ops.pipeline_run WHERE batch_id = {q(batch_id)} AND status = 'SUCCESS';")
+    return int(n or 0) > 0
+
+
 def end_run(run_id, status="SUCCESS", db=None):
     db = db or Database()
     db.execute(f"UPDATE ops.pipeline_run SET ended_at = now(), status = {q(status)} WHERE run_id = {q(run_id)};")

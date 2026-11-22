@@ -1,0 +1,120 @@
+digraph SDI {
+  graph [rankdir=LR, splines=spline, nodesep=0.35, ranksep=1.1, pad=0.4, bgcolor="white",
+         label=<<b>SDI Data Mart &mdash; fact constellation (2 facts, conformed dimensions)</b><br/><font point-size="11">Phase 1, Milestone 1 &middot; schema dwh &middot; PostgreSQL 16 &middot; shared dims (Date, Medicine, Hospital) are reused by Phases 2&ndash;3</font>>,
+         labelloc=t, fontname="Helvetica", fontsize=18];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=10];
+  edge  [color="#5b6b7f", arrowhead=none, fontname="Helvetica", fontsize=9, fontcolor="#33415c"];
+
+  // ---------------- sales-only dimensions (left)
+  dim_pharmacy [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#8a9bb0">
+   <tr><td bgcolor="#dbe7f5" colspan="2"><b>dim_pharmacy</b><br/><font point-size="8">SCD Type 1</font></td></tr>
+   <tr><td align="left" port="pk"><b>pharmacy_sk</b></td><td align="left" port="pkr">PK (surrogate)</td></tr>
+   <tr><td align="left">pharmacy_id</td><td align="left">natural key</td></tr>
+   <tr><td align="left" colspan="2">pharmacy_name, pharmacy_type,<br align="left"/>hospital_id, city, state, country_code<br align="left"/></td></tr>
+  </table>>];
+
+  dim_channel [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#8a9bb0">
+   <tr><td bgcolor="#dbe7f5" colspan="2"><b>dim_channel</b><br/><font point-size="8">derived dimension</font></td></tr>
+   <tr><td align="left" port="pk"><b>channel_key</b></td><td align="left" port="pkr">PK</td></tr>
+   <tr><td align="left" colspan="2">sales_channel, pharmacy_type,<br align="left"/><b>business_channel</b> (Retail / Hospital / E-commerce)<br align="left"/></td></tr>
+  </table>>];
+
+  dim_sales_profile [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#8a9bb0">
+   <tr><td bgcolor="#efe3f6" colspan="2"><b>dim_sales_profile</b><br/><font point-size="8">junk dimension (1,783 combinations)</font></td></tr>
+   <tr><td align="left" port="pk"><b>profile_key</b></td><td align="left" port="pkr">PK</td></tr>
+   <tr><td align="left" colspan="2">customer_segment, payer_type, payment_method,<br align="left"/>prescription_required_flag, promotion_code,<br align="left"/>ecommerce_delivery_status, return_flag, sale_status<br align="left"/></td></tr>
+  </table>>];
+
+  dim_warehouse [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#8a9bb0">
+   <tr><td bgcolor="#dbe7f5" colspan="2"><b>dim_warehouse</b><br/><font point-size="8">SCD Type 1 &middot; conformed for Phase 2</font></td></tr>
+   <tr><td align="left" port="pk"><b>warehouse_sk</b></td><td align="left" port="pkr">PK</td></tr>
+   <tr><td align="left">warehouse_id</td><td align="left">natural key</td></tr>
+   <tr><td align="left" colspan="2">warehouse_name, city, state, total_capacity_packs</td></tr>
+  </table>>];
+
+  // ---------------- fact_sales
+  fact_sales [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#b5651d">
+   <tr><td bgcolor="#f6c89f" colspan="2"><b>fact_sales</b><br/><font point-size="8">TRANSACTION fact &middot; grain: 1 row = 1 pharmacy / e-commerce sale<br/>range-partitioned by year &middot; B-tree FK indexes + BRIN on date</font></td></tr>
+   <tr><td align="left" port="d1">sale_date_key</td><td align="left" port="d1r">FK &rarr; dim_date (role: sale date)</td></tr>
+   <tr><td align="left" port="d2">delivery_date_key</td><td align="left" port="d2r">FK &rarr; dim_date (role: delivery date)</td></tr>
+   <tr><td align="left" port="d3">expiry_date_key</td><td align="left" port="d3r">FK &rarr; dim_date (role: batch expiry)</td></tr>
+   <tr><td align="left" port="med">medicine_sk</td><td align="left" port="medr">FK &rarr; version valid on sale date</td></tr>
+   <tr><td align="left" port="phr">pharmacy_sk</td><td align="left" port="phrr">FK</td></tr>
+   <tr><td align="left" port="hos">hospital_sk</td><td align="left" port="hosr">FK (-1 = not a hospital sale)</td></tr>
+   <tr><td align="left" port="ch">channel_key</td><td align="left" port="chr">FK</td></tr>
+   <tr><td align="left" port="prof">profile_key</td><td align="left" port="profr">FK (junk)</td></tr>
+   <tr><td align="left" port="wh">warehouse_sk</td><td align="left" port="whr">FK</td></tr>
+   <tr><td align="left" bgcolor="#f3f3f3" colspan="2"><i>degenerate:</i> sales_transaction_id, prescription_id,<br align="left"/>pharmacy_delivery_id, warehouse_lot_id, production_batch_id<br align="left"/></td></tr>
+   <tr><td align="left" bgcolor="#fff4e6" colspan="2"><i>measures (additive):</i> quantity_sold_packs, returned_quantity_packs,<br align="left"/>gross_sales_usd, discount_usd, net_sales_usd, sales_tax_usd,<br align="left"/>cogs_usd, gross_margin_usd<br align="left"/><i>non-additive:</i> unit_retail_price_usd, days_to_expiry_at_sale<br align="left"/></td></tr>
+  </table>>];
+
+  // ---------------- conformed dimensions (middle)
+  dim_date [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#2e7d32">
+   <tr><td bgcolor="#cfe8d0" colspan="2"><b>dim_date</b><br/><font point-size="8">CONFORMED &middot; role-playing (4 roles) &middot; 2022&ndash;2029</font></td></tr>
+   <tr><td align="left" port="pk"><b>date_key</b></td><td align="left" port="pkr">PK yyyymmdd (-1 unknown)</td></tr>
+   <tr><td align="left" colspan="2">full_date, day_name, week_of_year, month_name,<br align="left"/>quarter_num, year_num, year_month, year_quarter,<br align="left"/>month_start, is_weekend, is_month_end<br align="left"/></td></tr>
+  </table>>];
+
+  dim_medicine [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#2e7d32">
+   <tr><td bgcolor="#cfe8d0" colspan="2"><b>dim_medicine</b><br/><font point-size="8">CONFORMED &middot; SCD Type 2 (77 versions / 63 SKUs)</font></td></tr>
+   <tr><td align="left" port="pk"><b>medicine_sk</b></td><td align="left" port="pkr">PK (surrogate, per version)</td></tr>
+   <tr><td align="left">medicine_id</td><td align="left">natural key</td></tr>
+   <tr><td align="left" colspan="2">generic_name, brand_name, disease_category,<br align="left"/>therapeutic_class, atc_code, cold_chain_flag,<br align="left"/>storage_min/max_temp_c, shelf_life_months,<br align="left"/>unit_manufacturing_cost_usd, wholesale/retail_price_usd<br align="left"/></td></tr>
+   <tr><td align="left" bgcolor="#f3f3f3" colspan="2"><i>SCD2:</i> effective_from, effective_to, is_current,<br align="left"/>version_no, row_hash<br align="left"/></td></tr>
+  </table>>];
+
+  dim_hospital [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#2e7d32">
+   <tr><td bgcolor="#cfe8d0" colspan="2"><b>dim_hospital</b><br/><font point-size="8">CONFORMED &middot; SCD Type 1</font></td></tr>
+   <tr><td align="left" port="pk"><b>hospital_sk</b></td><td align="left" port="pkr">PK (-1 = none)</td></tr>
+   <tr><td align="left">hospital_id</td><td align="left">natural key</td></tr>
+   <tr><td align="left" colspan="2">hospital_name, hospital_type, city, state,<br align="left"/>licensed_beds, icu_beds, <b>bed_size_band</b> (derived),<br align="left"/>trauma_level, catchment_population<br align="left"/></td></tr>
+  </table>>];
+
+  // ---------------- fact_hospital_demand
+  fact_hospital_demand [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#b5651d">
+   <tr><td bgcolor="#f6c89f" colspan="2"><b>fact_hospital_demand</b><br/><font point-size="8">PERIODIC SNAPSHOT &middot; grain: 1 row = hospital &times; medicine &times; month</font></td></tr>
+   <tr><td align="left" port="d1">month_date_key</td><td align="left" port="d1r">FK &rarr; dim_date (role: demand month)</td></tr>
+   <tr><td align="left" port="hos">hospital_sk</td><td align="left" port="hosr">FK</td></tr>
+   <tr><td align="left" port="med">medicine_sk</td><td align="left" port="medr">FK &rarr; version valid that month</td></tr>
+   <tr><td align="left" port="ds">demand_status_key</td><td align="left" port="dsr">FK (junk)</td></tr>
+   <tr><td align="left" bgcolor="#f3f3f3" colspan="2"><i>degenerate:</i> hospital_demand_record_id</td></tr>
+   <tr><td align="left" bgcolor="#fff4e6" colspan="2"><i>additive:</i> forecast_demand_packs, requested / approved /<br align="left"/>received_qty_packs, dispensed / consumed / wastage_qty_packs,<br align="left"/>unfulfilled_demand_packs, emergency_request_packs, stockout_days<br align="left"/><i>semi-additive:</i> opening_stock_packs, closing_stock_packs<br align="left"/><i>non-additive:</i> service_level_pct, demand_trend_index<br align="left"/></td></tr>
+  </table>>];
+
+  dim_demand_status [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="3" color="#8a9bb0">
+   <tr><td bgcolor="#efe3f6" colspan="2"><b>dim_demand_status</b><br/><font point-size="8">junk dimension</font></td></tr>
+   <tr><td align="left" port="pk"><b>demand_status_key</b></td><td align="left" port="pkr">PK</td></tr>
+   <tr><td align="left" colspan="2">medication_request_status, formulary_status</td></tr>
+  </table>>];
+
+  // ---------------- layout: left dims -> fact_sales -> shared dims -> fact_hospital_demand -> right dim
+  { rank=same; dim_pharmacy; dim_channel; dim_sales_profile; dim_warehouse; }
+  { rank=same; dim_date; dim_medicine; dim_hospital; }
+
+  dim_pharmacy:pkr:e      -> fact_sales:phr:w;
+  dim_channel:pkr:e       -> fact_sales:ch:w;
+  dim_sales_profile:pkr:e -> fact_sales:prof:w;
+  dim_warehouse:pkr:e     -> fact_sales:wh:w;
+
+  fact_sales:d1r:e -> dim_date:pk:w [label="sale date"];
+  fact_sales:d2r:e -> dim_date:pk:w [label="delivery date", style=dashed];
+  fact_sales:d3r:e -> dim_date:pk:w [label="expiry date", style=dashed];
+  fact_sales:medr:e -> dim_medicine:pk:w;
+  fact_sales:hosr:e -> dim_hospital:pk:w;
+
+  dim_date:pkr:e -> fact_hospital_demand:d1:w [label="demand month"];
+  dim_medicine:pkr:e -> fact_hospital_demand:med:w;
+  dim_hospital:pkr:e -> fact_hospital_demand:hos:w;
+
+  fact_hospital_demand:dsr:e -> dim_demand_status:pk:w;
+}

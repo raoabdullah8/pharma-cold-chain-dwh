@@ -26,6 +26,15 @@ def _now():
     return datetime.now(timezone.utc)
 
 
+def clear_previous_load(db, key, batch_id, file_name):
+    """Make a re-run of the same file in the same batch idempotent: remove the rows (and rejects)
+    a previous attempt left in staging before loading again, so a retry never duplicates data."""
+    db.execute(f"DELETE FROM {SOURCES[key]['staging_table']} WHERE _batch_id = {q(batch_id)} "
+               f"AND _source_file = {q(file_name)};")
+    db.execute(f"DELETE FROM staging.rejected_records WHERE _batch_id = {q(batch_id)} "
+               f"AND source_file = {q(file_name)};")
+
+
 def known_medicines(db: Database):
     rows = db.query("SELECT DISTINCT medicine_id FROM staging.stg_master_data")
     return {r[0] for r in rows}
@@ -93,6 +102,7 @@ def load_file(path, batch_id, run_id=None, db=None):
         meds = None if key == "01_master_data" else known_medicines(db)
         clean, rejects = validate(df, key, meds)
         t2 = time.perf_counter()
+        clear_previous_load(db, key, batch_id, path.name)
         copy_to_staging(db, clean, key, batch_id, path.name)
         write_rejects(db, rejects, key, batch_id, path.name)
         t3 = time.perf_counter()

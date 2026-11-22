@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.ingestion.batch_loader import copy_to_staging, known_medicines, write_rejects
+from src.ingestion.batch_loader import clear_previous_load, copy_to_staging, known_medicines, write_rejects
 from src.ingestion.validate import validate_row
 from src.pipeline import config
 from src.pipeline.db import Database, q
@@ -37,6 +37,7 @@ def stream_file(path, batch_id, run_id=None, db=None, micro_batch=None, target_e
     rng = np.random.default_rng(seed)
     df = pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""])
     meds = known_medicines(db)
+    clear_previous_load(db, KEY, batch_id, path.name)   # a re-streamed file replaces, never duplicates
     mb_id = int(db.scalar("SELECT COALESCE(MAX(_micro_batch_id), 0) FROM staging.stg_iot_streaming_data") or 0)
     totals = {"events": 0, "committed": 0, "malformed": 0, "micro_batches": 0}
     seen_keys = set()

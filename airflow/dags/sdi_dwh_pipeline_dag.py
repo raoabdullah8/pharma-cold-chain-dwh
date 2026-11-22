@@ -16,8 +16,10 @@ daemon triggers it through the REST API. All metrics go to the `ops` schema for 
 """
 import sys
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from airflow import DAG
+from airflow.exceptions import AirflowSkipException
 from airflow.operators.python import PythonOperator
 from airflow.sensors.python import PythonSensor
 from airflow.utils.task_group import TaskGroup
@@ -39,11 +41,24 @@ DEFAULT_ARGS = {
 def find_manifest(**context):
     conf = context["dag_run"].conf or {}
     if conf.get("manifest"):
+        if not Path(conf["manifest"]).exists() or \
+                tasks.batch_already_loaded(tasks.manifest_files(conf["manifest"])[0]):
+            # Already processed by an earlier run (the scheduled sensor and the watcher can both
+            # spot the same manifest). Skip instead of failing, so the run is not marked red.
+            raise AirflowSkipException(f"manifest already processed: {conf['manifest']}")
         context["ti"].xcom_push(key="manifest", value=conf["manifest"])
         return True
-    found = pending_manifests()
-    if found:
-        context["ti"].xcom_push(key="manifest", value=str(found[0]))
+    for m in pending_manifests():
+        batch_id, _ = tasks.manifest_files(m)
+        if tasks.batch_already_loaded(batch_id):
+            # leftover manifest of a batch that is already in the warehouse (e.g. a delayed file
+            # move on a Docker/Windows bind mount): archive it again and keep waiting
+            try:
+                tasks.archive_manifest(m)
+            except Exception as exc:  # noqa: BLE001
+                print(f"could not archive leftover manifest {m}: {exc}")
+            continue
+        context["ti"].xcom_push(key="manifest", value=str(m))
         return True
     return False
 
