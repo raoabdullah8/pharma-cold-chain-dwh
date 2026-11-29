@@ -15,7 +15,7 @@ Intelligent Data Architectures, Fall 2026
 |---|---|
 | Project report (PDF, 5 pages) | [`Milestone.1.SDI.DWH.Report.pdf`](Milestone.1.SDI.DWH.Report.pdf) |
 | Excel file | [`Milestone.1.SDI.DWH.Excel.xlsx`](Milestone.1.SDI.DWH.Excel.xlsx) |
-| Demo video (max 5 min) | `Milestone.1.SDI.DWH.Video` — TODO: add the link here. The script is in [`docs/video_script.md`](docs/video_script.md) |
+| Demo video (max 5 min) | `Milestone.1.SDI.DWH.Video.mp4` in the shared Google Drive folder: [https://drive.google.com/drive/folders/1PfKjvEZmVGX5ip7tFsEGPkSEFe8jnQ4w](https://drive.google.com/drive/folders/1PfKjvEZmVGX5ip7tFsEGPkSEFe8jnQ4w) (script: [`docs/video_script.md`](docs/video_script.md)) |
 | All code (Airflow etc.) | `airflow/dags`, `src`, `sql`, `dashboards` |
 | Oversampled data + data dictionary | [`data/oversampled/`](data/oversampled) and its [`DATA_DICTIONARY.md`](data/oversampled/DATA_DICTIONARY.md) |
 
@@ -25,7 +25,7 @@ Intelligent Data Architectures, Fall 2026
 |---|---|
 | Project report (PDF, 4 pages) | [`Milestone.1.SDI.BI.Report.pdf`](Milestone.1.SDI.BI.Report.pdf) (editable: [`docs/Milestone.1.SDI.BI.Report.docx`](docs/Milestone.1.SDI.BI.Report.docx)) |
 | Excel file | [`Milestone.1.SDI.BI.Excel.xlsx`](Milestone.1.SDI.BI.Excel.xlsx) |
-| Demo video (max 5 min, DWH + dashboards refreshed twice) | [`Milestone.2.SDI.BI.Video.mp4`](Milestone.2.SDI.BI.Video.mp4) |
+| Demo video (max 5 min, DWH + dashboards refreshed twice) | `Milestone.2.SDI.BI.Video.mp4` in the shared Google Drive folder: [https://drive.google.com/drive/folders/1PfKjvEZmVGX5ip7tFsEGPkSEFe8jnQ4w](https://drive.google.com/drive/folders/1PfKjvEZmVGX5ip7tFsEGPkSEFe8jnQ4w) |
 | BI dashboards (code) | [`dashboards/build_bi_dashboards.py`](dashboards/build_bi_dashboards.py) → [`dashboards/grafana/json_bi/`](dashboards/grafana/json_bi) |
 
 **4 Grafana BI dashboards** (folder *Pharma DWH - SDI Business Intelligence*, provisioned by docker-compose, auto-refresh 30 s, all reading the materialized-view query layer):
