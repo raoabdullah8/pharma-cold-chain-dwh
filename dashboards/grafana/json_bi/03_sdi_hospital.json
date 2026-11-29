@@ -1,0 +1,1368 @@
+{
+  "uid": "sdi-hospital",
+  "title": "SDI 3 - Hospital forecast vs actual & unfulfilled demand",
+  "description": "How accurate are hospital forecasts, and where is demand going unfulfilled?",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "2023-01-01T00:00:00.000Z",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "tags": [
+    "pharma",
+    "sdi-bi",
+    "milestone2"
+  ],
+  "links": [
+    {
+      "title": "SDI dashboards",
+      "type": "dashboards",
+      "tags": [
+        "sdi-bi"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "hospital",
+        "label": "Hospital",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "pharma-dwh"
+        },
+        "query": "SELECT DISTINCT hospital_name FROM dwh.dim_hospital WHERE hospital_sk <> -1 ORDER BY 1",
+        "definition": "SELECT DISTINCT hospital_name FROM dwh.dim_hospital WHERE hospital_sk <> -1 ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      },
+      {
+        "name": "category",
+        "label": "Therapeutic category",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "pharma-dwh"
+        },
+        "query": "SELECT DISTINCT disease_category FROM dwh.dim_medicine WHERE medicine_sk <> -1 ORDER BY 1",
+        "definition": "SELECT DISTINCT disease_category FROM dwh.dim_medicine WHERE medicine_sk <> -1 ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Last successful refresh (PKT)",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "End time of the latest SUCCESS run in ops.pipeline_run. Dashboards auto-refresh every 30 s.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT TO_CHAR((SELECT ended_at FROM ops.pipeline_run WHERE status = 'SUCCESS' ORDER BY ended_at DESC LIMIT 1) AT TIME ZONE 'Asia/Karachi', 'DD Mon YYYY HH24:MI') AS \"refreshed\""
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        },
+        "text": {
+          "valueSize": 22,
+          "titleSize": 12
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Latest batch loaded",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "R0_BASE = 2023-2025 history; R1/R2 = oversampled refreshes.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT batch_id AS batch FROM ops.pipeline_run WHERE status='SUCCESS' ORDER BY ended_at DESC LIMIT 1"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        },
+        "text": {
+          "valueSize": 22,
+          "titleSize": 12
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Data through",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "Last month present in the sales fact.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT TO_CHAR(MAX(month_start), 'Mon YYYY') AS \"through\" FROM dwh.mv_sales_monthly"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        },
+        "text": {
+          "valueSize": 22,
+          "titleSize": 12
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Reporting quarter (vs same quarter last year)",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "KPIs compare the latest quarter with the same quarter one year earlier, because sales are strongly seasonal (January peak).",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT TO_CHAR((SELECT DATE_TRUNC('quarter', MAX(month_start)) FROM dwh.mv_sales_monthly), 'YYYY-\"Q\"Q') || '  vs  ' || TO_CHAR((SELECT DATE_TRUNC('quarter', MAX(month_start)) FROM dwh.mv_sales_monthly) - INTERVAL '1 year', 'YYYY-\"Q\"Q') AS q"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        },
+        "text": {
+          "valueSize": 22,
+          "titleSize": 12
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Fill rate - latest quarter",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "1 - unfulfilled / requested packs. Target >= 99.5 %.",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT ROUND(100.0 * (1 - SUM(unfulfilled_packs)::numeric / NULLIF(SUM(requested_packs), 0)), 2) AS \"fill rate\" FROM dwh.mv_hospital_demand_monthly WHERE hospital_name IN ($hospital) AND disease_category IN ($category) AND DATE_TRUNC('quarter', month_start) = (SELECT DATE_TRUNC('quarter', MAX(month_start)) FROM dwh.mv_hospital_demand_monthly)"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#dc3c3d",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 98
+              },
+              {
+                "color": "#0aac23",
+                "value": 99.5
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Forecast bias - latest quarter",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "(consumed - forecast) / forecast. Positive = under-forecast.",
+      "gridPos": {
+        "x": 5,
+        "y": 3,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT ROUND(100.0 * (SUM(consumed_packs) - SUM(forecast_packs)) / NULLIF(SUM(forecast_packs), 0), 2) AS bias FROM dwh.mv_hospital_demand_monthly WHERE hospital_name IN ($hospital) AND disease_category IN ($category) AND DATE_TRUNC('quarter', month_start) = (SELECT DATE_TRUNC('quarter', MAX(month_start)) FROM dwh.mv_hospital_demand_monthly)"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#dc3c3d",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": -5
+              },
+              {
+                "color": "#0aac23",
+                "value": -2
+              },
+              {
+                "color": "#fbb315",
+                "value": 2
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 5
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Forecast error (WAPE) - latest quarter",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "Weighted absolute percentage error = sum|consumed - forecast| / sum consumed.",
+      "gridPos": {
+        "x": 10,
+        "y": 3,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT ROUND(100.0 * SUM(abs_forecast_error) / NULLIF(SUM(consumed_packs), 0), 2) AS wape FROM dwh.mv_hospital_demand_monthly WHERE hospital_name IN ($hospital) AND disease_category IN ($category) AND DATE_TRUNC('quarter', month_start) = (SELECT DATE_TRUNC('quarter', MAX(month_start)) FROM dwh.mv_hospital_demand_monthly)"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0aac23",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 10
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 20
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Unfulfilled packs - latest quarter",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 15,
+        "y": 3,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT SUM(unfulfilled_packs) AS packs FROM dwh.mv_hospital_demand_monthly WHERE hospital_name IN ($hospital) AND disease_category IN ($category) AND DATE_TRUNC('quarter', month_start) = (SELECT DATE_TRUNC('quarter', MAX(month_start)) FROM dwh.mv_hospital_demand_monthly)"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "locale",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0aac23",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 200
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 600
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "Stockout days - latest quarter",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "Sum of hospital x medicine stockout days.",
+      "gridPos": {
+        "x": 20,
+        "y": 3,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT SUM(stockout_days) AS days FROM dwh.mv_hospital_demand_monthly WHERE hospital_name IN ($hospital) AND disease_category IN ($category) AND DATE_TRUNC('quarter', month_start) = (SELECT DATE_TRUNC('quarter', MAX(month_start)) FROM dwh.mv_hospital_demand_monthly)"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "locale",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0aac23",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 30
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 90
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "Early warning: pairs below 0.5 month of cover",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "Leading indicator. Months of cover = closing stock / average monthly consumption (last 3 months). In 2023-2026 every unfulfilled pack and every stockout day came the month after cover fell below 0.5; cover >= 0.5 was never followed by a shortage.",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 5,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE cover < 0.5) AS \"critical (< 0.5 mo)\", COUNT(*) FILTER (WHERE cover >= 0.5 AND cover < 1) AS \"watch (0.5-1 mo)\" FROM (WITH m AS (SELECT hospital_name, generic_name, disease_category, month_start, closing_stock_packs, unfulfilled_packs, AVG(consumed_packs) OVER (PARTITION BY hospital_id, medicine_id ORDER BY month_start ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS avg_use, SUM(unfulfilled_packs) OVER (PARTITION BY hospital_id, medicine_id ORDER BY month_start ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS unf3 FROM dwh.mv_hospital_demand_monthly WHERE hospital_name IN ($hospital) AND disease_category IN ($category)) SELECT *, ROUND(closing_stock_packs / NULLIF(avg_use, 0), 2) AS cover FROM m WHERE month_start = (SELECT MAX(month_start) FROM dwh.mv_hospital_demand_monthly)) x"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "unit": "locale",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "critical (< 0.5 mo)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#dc3c3d"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "watch (0.5-1 mo)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#fbb315"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "title": "Early warning: hospital x medicine pairs to replenish now (latest month, cover < 1 month)",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "Sorted by risk: lowest cover first. Red = below 0.5 month (shortage likely next month), amber = 0.5-1 month (watch). Act on red rows before they become unfulfilled demand.",
+      "gridPos": {
+        "x": 5,
+        "y": 8,
+        "w": 19,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT hospital_name AS hospital, generic_name AS medicine, disease_category AS category, closing_stock_packs AS \"closing stock\", ROUND(avg_use, 1) AS \"avg use / month\", cover AS \"months of cover\", unf3 AS \"unfulfilled last 3 mo\" FROM (WITH m AS (SELECT hospital_name, generic_name, disease_category, month_start, closing_stock_packs, unfulfilled_packs, AVG(consumed_packs) OVER (PARTITION BY hospital_id, medicine_id ORDER BY month_start ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS avg_use, SUM(unfulfilled_packs) OVER (PARTITION BY hospital_id, medicine_id ORDER BY month_start ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS unf3 FROM dwh.mv_hospital_demand_monthly WHERE hospital_name IN ($hospital) AND disease_category IN ($category)) SELECT *, ROUND(closing_stock_packs / NULLIF(avg_use, 0), 2) AS cover FROM m WHERE month_start = (SELECT MAX(month_start) FROM dwh.mv_hospital_demand_monthly)) x WHERE cover < 1 ORDER BY cover ASC, avg_use DESC"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "months of cover"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#dc3c3d",
+                      "value": null
+                    },
+                    {
+                      "color": "#fbb315",
+                      "value": 0.5
+                    },
+                    {
+                      "color": "#0aac23",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unfulfilled last 3 mo"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f18a59"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "title": "Forecast vs actual: bias per month (%)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "(actual consumption - forecast) / forecast. Above 0 = hospitals used more than forecast (under-forecast); dashed amber line = 2 % tolerance. Most months sit above zero and the peaks above 2 % fall in Q4/Q1: the forecast is systematically low around the seasonal peak.",
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT month_start AS time, ROUND(100.0 * (SUM(consumed_packs) - SUM(forecast_packs)) / NULLIF(SUM(forecast_packs), 0), 2) AS \"bias %\" FROM dwh.mv_hospital_demand_monthly WHERE $__timeFilter(month_start) AND hospital_name IN ($hospital) AND disease_category IN ($category) GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#00a888"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 2
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "barAlignment": 0,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "title": "Unfulfilled packs by hospital (use the Hospital filter to drill in)",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 14,
+        "y": 17,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT hospital_name AS hospital, SUM(unfulfilled_packs) AS \"unfulfilled packs\" FROM dwh.mv_hospital_demand_monthly WHERE $__timeFilter(month_start) AND hospital_name IN ($hospital) AND disease_category IN ($category) GROUP BY 1 ORDER BY 2 DESC"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "xField": "hospital",
+        "showValue": "always",
+        "stacking": "none",
+        "barWidth": 0.7,
+        "groupWidth": 0.75,
+        "barRadius": 0.1,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "xTickLabelRotation": 0,
+        "fullHighlight": false
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#f18a59"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisSoftMin": 0
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "title": "Actual / forecast ratio by hospital and quarter",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "1.000 = perfect forecast. >1 = consumption above forecast (under-forecast, stockout risk); <1 = over-forecast (excess stock). Only exceptions are coloured: amber = 1-2 % off, red = more than 2 % under-forecast, orange = more than 2 % over-forecast.",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT hospital_name AS hospital, TO_CHAR(DATE_TRUNC('quarter', month_start), 'YYYY-\"Q\"Q') AS quarter, ROUND(SUM(consumed_packs)::numeric / NULLIF(SUM(forecast_packs), 0), 3) AS ratio FROM dwh.mv_hospital_demand_monthly WHERE $__timeFilter(month_start) AND hospital_name IN ($hospital) AND disease_category IN ($category) GROUP BY 1, 2 ORDER BY 2, 1"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "cellOptions": {
+              "type": "color-background",
+              "mode": "basic"
+            }
+          },
+          "decimals": 3,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#f18a59",
+                "value": null
+              },
+              {
+                "color": "#fbb315",
+                "value": 0.98
+              },
+              {
+                "color": "transparent",
+                "value": 0.99
+              },
+              {
+                "color": "#fbb315",
+                "value": 1.01
+              },
+              {
+                "color": "#dc3c3d",
+                "value": 1.02
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hospital\\quarter"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.width",
+                "value": 250
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "quarter",
+            "rowField": "hospital",
+            "valueField": "ratio",
+            "emptyValue": "null"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Unfulfilled packs by therapeutic category",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT disease_category AS category, SUM(unfulfilled_packs) AS \"unfulfilled packs\" FROM dwh.mv_hospital_demand_monthly WHERE $__timeFilter(month_start) AND hospital_name IN ($hospital) AND disease_category IN ($category) GROUP BY 1 ORDER BY 2 DESC"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "xField": "category",
+        "showValue": "always",
+        "stacking": "none",
+        "barWidth": 0.7,
+        "groupWidth": 0.75,
+        "barRadius": 0.1,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "xTickLabelRotation": 0,
+        "fullHighlight": false
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#f18a59"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisSoftMin": 0
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 16,
+      "title": "Drill-across: seasonality of hospital consumption vs hospital-pharmacy sales (index, period avg = 100)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "Both facts are aggregated separately to month x hospital x medicine and joined on conformed dimensions (no row multiplication). Each series is indexed to its own average (=100) because the volumes differ ~50x: inpatient consumption is stable, pharmacy sales peak every January.",
+      "gridPos": {
+        "x": 10,
+        "y": 35,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "WITH m AS (SELECT month_start, SUM(consumed_packs) AS c, SUM(pharmacy_units_sold) AS s FROM dwh.mv_hospital_sales_vs_demand WHERE $__timeFilter(month_start) AND hospital_name IN ($hospital) AND disease_category IN ($category) GROUP BY 1) SELECT month_start AS time, ROUND(100.0 * c / NULLIF(AVG(c) OVER (), 0), 1) AS \"hospital consumption (demand fact)\", ROUND(100.0 * s / NULLIF(AVG(s) OVER (), 0), 1) AS \"hospital-pharmacy sales (sales fact)\" FROM m ORDER BY 1"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "lineInterpolation": "linear",
+            "barAlignment": 0
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hospital consumption (demand fact)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hospital-pharmacy sales (sales fact)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9887ef"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "title": "Follow-up list: months with unfulfilled demand",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "description": "Order-level detail for the supply team: which hospital, medicine and month to fix.",
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT TO_CHAR(month_start, 'YYYY-MM') AS month, hospital_name AS hospital, generic_name AS medicine, disease_category AS category, forecast_packs AS forecast, consumed_packs AS consumed, unfulfilled_packs AS unfulfilled, stockout_days AS \"stockout days\" FROM dwh.mv_hospital_demand_monthly WHERE $__timeFilter(month_start) AND hospital_name IN ($hospital) AND disease_category IN ($category) AND unfulfilled_packs > 0 ORDER BY month_start DESC, unfulfilled_packs DESC LIMIT 200"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unfulfilled"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f18a59"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

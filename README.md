@@ -1,4 +1,4 @@
-# Pharma Cold Chain DWH + BI — Milestone 1: Sales & Demand Intelligence (SDI)
+# Pharma Cold Chain DWH + BI — Phase 1: Sales & Demand Intelligence (SDI)
 
 Intelligent Data Architectures, Fall 2026
 
@@ -18,6 +18,27 @@ Intelligent Data Architectures, Fall 2026
 | Demo video (max 5 min) | `Milestone.1.SDI.DWH.Video` — TODO: add the link here. The script is in [`docs/video_script.md`](docs/video_script.md) |
 | All code (Airflow etc.) | `airflow/dags`, `src`, `sql`, `dashboards` |
 | Oversampled data + data dictionary | [`data/oversampled/`](data/oversampled) and its [`DATA_DICTIONARY.md`](data/oversampled/DATA_DICTIONARY.md) |
+
+## Milestone 2 (SDI BI) deliverables
+
+| Deliverable | Where |
+|---|---|
+| Project report (PDF, 4 pages) | [`Milestone.1.SDI.BI.Report.pdf`](Milestone.1.SDI.BI.Report.pdf) (editable: [`docs/Milestone.1.SDI.BI.Report.docx`](docs/Milestone.1.SDI.BI.Report.docx)) |
+| Excel file | [`Milestone.1.SDI.BI.Excel.xlsx`](Milestone.1.SDI.BI.Excel.xlsx) |
+| Demo video (max 5 min, DWH + dashboards refreshed twice) | [`Milestone.2.SDI.BI.Video.mp4`](Milestone.2.SDI.BI.Video.mp4) |
+| BI dashboards (code) | [`dashboards/build_bi_dashboards.py`](dashboards/build_bi_dashboards.py) → [`dashboards/grafana/json_bi/`](dashboards/grafana/json_bi) |
+
+**4 Grafana BI dashboards** (folder *Pharma DWH - SDI Business Intelligence*, provisioned by docker-compose, auto-refresh 30 s, all reading the materialized-view query layer):
+
+| Dashboard | Question it answers |
+|---|---|
+| SDI 1 – Executive overview | Is the latest quarter on track vs the same quarter last year, and where should we intervene? |
+| SDI 2 – Channel revenue & margin | Which channels (Retail / Hospital / E-commerce) and therapeutic categories drive revenue and margin? |
+| SDI 3 – Hospital forecast vs actual & unfulfilled demand | How biased are hospital forecasts, and where is demand going unfulfilled? |
+| SDI 4 – Fast vs slow movers | Which medicines move fastest/slowest, and which slow movers are cold-chain? |
+
+Every dashboard shows last refresh, latest batch and data-through at the top, so each refresh (R0 → R1 → R2) is visible.
+Tip: Grafana pauses auto-refresh in background tabs — press F5 on a dashboard before presenting it.
 
 ## What the pipeline does
 

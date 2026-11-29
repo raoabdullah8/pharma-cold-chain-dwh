@@ -5,3 +5,9 @@ providers:
     type: file
     options:
       path: /var/lib/grafana/dashboards
+  - name: pharma-sdi-bi-dashboards
+    folder: Pharma DWH - SDI Business Intelligence
+    type: file
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards_bi

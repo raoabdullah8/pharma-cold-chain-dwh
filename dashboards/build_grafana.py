@@ -69,7 +69,7 @@ stream = dashboard("de-stream", "2. Streaming Ingestion (IoT telemetry)", [
     panel(7, "Malformed records per micro-batch", "timeseries",
           "SELECT window_end AS time, malformed_dropped AS malformed FROM ops.stream_metrics ORDER BY 1",
           12, 14, 12, 8, fmt="time_series"),
-], time_from="now-1h")
+], time_from="now-7d")
 
 storage = dashboard("de-storage", "3. Storage & Staging", [
     panel(1, "Database size (MB)", "stat", "SELECT database_mb FROM ops.database_footprint ORDER BY taken_at DESC LIMIT 1",

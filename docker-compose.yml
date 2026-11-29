@@ -74,6 +74,7 @@ services:
     volumes:
       - ./dashboards/grafana/provisioning:/etc/grafana/provisioning
       - ./dashboards/grafana/json:/var/lib/grafana/dashboards
+      - ./dashboards/grafana/json_bi:/var/lib/grafana/dashboards_bi
     ports: ["3000:3000"]
     depends_on: [postgres]
 
