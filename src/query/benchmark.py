@@ -29,11 +29,14 @@ def log_query(db, run_id, batch_id, widget, variant, ms, rows, ok, err=None, cal
         {q(err)}, {q(caller)});""")
 
 
-def run_benchmark(batch_id, run_id=None, db=None, repeats=None, variants=("base", "optimized")):
+def run_benchmark(batch_id, run_id=None, db=None, repeats=None, variants=("base", "optimized"), prefix=""):
+    """prefix limits the run to one mart's widgets, e.g. prefix="I" for the IER widgets."""
     db = db or Database()
     repeats = repeats or config.BENCH_REPEATS
     summary = {}
     for widget, sqls in widgets().items():
+        if not widget.startswith(prefix):
+            continue
         for variant in variants:
             sql = sqls.get(variant)
             if not sql:

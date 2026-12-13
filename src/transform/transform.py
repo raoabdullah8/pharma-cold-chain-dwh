@@ -36,6 +36,7 @@ def init_database(db=None):
     for name, sql in load_steps(DIM_FILE):
         if name == "dim_date":
             db.execute(sql)
+    init_ier(db)
 
 
 def _log(db, run_id, batch_id, step, started, dur, rows, status, err=None):
@@ -104,5 +105,63 @@ def refresh_aggregates(batch_id, run_id=None, db=None):
     db.execute("ANALYZE dwh.fact_sales; ANALYZE dwh.fact_hospital_demand; ANALYZE dwh.dim_medicine;")
     db.execute(f"""INSERT INTO ops.etl_watermark (target_table, last_batch_id, updated_at)
                    VALUES ('dwh.sdi_mart', {q(batch_id)}, now())
+                   ON CONFLICT (target_table) DO UPDATE SET last_batch_id = EXCLUDED.last_batch_id, updated_at = now();""")
+    return out
+
+
+# ================================================================== IER mart (Milestone 3)
+IER_DIR = SQL_DIR / "ier"
+IER_DDL = IER_DIR / "01_ier_schema.sql"
+IER_DIM_FILE = IER_DIR / "02_ier_load_dimensions.sql"
+IER_FACT_FILE = IER_DIR / "03_ier_load_facts.sql"
+IER_AGG_FILE = IER_DIR / "04_ier_aggregates.sql"
+IER_MATERIALIZED_VIEWS = ["dwh.mv_ier_stock_position_daily", "dwh.mv_ier_expiry_risk",
+                          "dwh.mv_ier_fefo_daily", "dwh.mv_ier_replenishment_monthly"]
+
+IER_DIM_COUNTS = {
+    "dim_plant_scd1": "SELECT COUNT(*) FROM dwh.dim_plant",
+    "dim_carrier_scd1": "SELECT COUNT(*) FROM dwh.dim_carrier",
+    "dim_batch_scd1": "SELECT COUNT(*) FROM dwh.dim_batch",
+    "dim_inventory_profile_junk": "SELECT COUNT(*) FROM dwh.dim_inventory_profile",
+}
+IER_FACT_COUNTS = {
+    "fact_inventory_snapshot": "SELECT COUNT(*) FROM dwh.fact_inventory_snapshot",
+    "fact_batch_production": "SELECT COUNT(*) FROM dwh.fact_batch_production",
+    "fact_replenishment": "SELECT COUNT(*) FROM dwh.fact_replenishment",
+}
+
+
+def init_ier(db=None):
+    """Create the IER star schema and its (empty) materialized views. Safe to run repeatedly."""
+    db = db or Database()
+    db.execute_file(IER_DDL)
+    for _, sql in load_steps(IER_AGG_FILE):
+        db.execute(sql)
+
+
+def load_ier_dimensions(batch_id, run_id=None, db=None):
+    return run_steps(IER_DIM_FILE, batch_id, run_id, db, counts=IER_DIM_COUNTS)
+
+
+def load_ier_facts(batch_id, run_id=None, db=None):
+    return run_steps(IER_FACT_FILE, batch_id, run_id, db, counts=IER_FACT_COUNTS)
+
+
+def refresh_ier_aggregates(batch_id, run_id=None, db=None):
+    """Daily snapshot layer: refresh the IER materialized views and planner statistics."""
+    db = db or Database()
+    out = {}
+    for mv in IER_MATERIALIZED_VIEWS:
+        started = datetime.now(timezone.utc)
+        t0 = time.perf_counter()
+        populated = db.scalar(f"SELECT ispopulated FROM pg_matviews WHERE schemaname||'.'||matviewname = {q(mv)}")
+        mode = "CONCURRENTLY " if str(populated).lower() in ("t", "true") else ""
+        db.execute(f"REFRESH MATERIALIZED VIEW {mode}{mv};")
+        rows = int(db.scalar(f"SELECT COUNT(*) FROM {mv}"))
+        _log(db, run_id, batch_id, f"refresh_{mv.split('.')[1]}", started, time.perf_counter() - t0, rows, "SUCCESS")
+        out[mv] = rows
+    db.execute("ANALYZE dwh.fact_inventory_snapshot; ANALYZE dwh.fact_replenishment; ANALYZE dwh.fact_batch_production;")
+    db.execute(f"""INSERT INTO ops.etl_watermark (target_table, last_batch_id, updated_at)
+                   VALUES ('dwh.ier_mart', {q(batch_id)}, now())
                    ON CONFLICT (target_table) DO UPDATE SET last_batch_id = EXCLUDED.last_batch_id, updated_at = now();""")
     return out

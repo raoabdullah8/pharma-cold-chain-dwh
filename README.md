@@ -1,4 +1,4 @@
-# Pharma Cold Chain DWH + BI — Phase 1: Sales & Demand Intelligence (SDI)
+# Pharma Cold Chain DWH + BI — Phase 1: Sales & Demand Intelligence (SDI), Phase 2: Inventory, Expiry & Replenishment (IER)
 
 Intelligent Data Architectures, Fall 2026
 
@@ -40,6 +40,42 @@ Intelligent Data Architectures, Fall 2026
 Every dashboard shows last refresh, latest batch and data-through at the top, so each refresh (R0 → R1 → R2) is visible.
 Tip: Grafana pauses auto-refresh in background tabs — press F5 on a dashboard before presenting it.
 
+## Milestone 3 (IER: Inventory, Expiry & Replenishment) deliverables
+
+| Deliverable | Where |
+|---|---|
+| Project report (PDF, 5 pages) | [`Milestone.3.Report.pdf`](Milestone.3.Report.pdf) (editable: [`docs/Milestone.3.Report.docx`](docs/Milestone.3.Report.docx)) |
+| Excel files | [`Milestone.3.IER.DWH.Excel.xlsx`](Milestone.3.IER.DWH.Excel.xlsx), [`Milestone.3.IER.BI.Excel.xlsx`](Milestone.3.IER.BI.Excel.xlsx) (built by [`docs/build_m3_excel.py`](docs/build_m3_excel.py)) |
+| Demo video (max 5 min, DWH + dashboards refreshed twice) | `Milestone.3.IER.DWH.BI.Video.mp4` in the shared Google Drive folder (recording guide: [`docs/M3_VIDEO_GUIDE.md`](docs/M3_VIDEO_GUIDE.md)) |
+| IER star schema + loads | [`sql/ier/`](sql/ier) (schema, dimension loads, fact loads, materialized views) |
+| Airflow | `ier_mart` task group in [`sdi_dwh_pipeline_dag.py`](airflow/dags/sdi_dwh_pipeline_dag.py) + new [`ier_daily_snapshot_dag.py`](airflow/dags/ier_daily_snapshot_dag.py) (@daily) |
+| Widget queries | `sql/queries/I1-I6_*.{base,optimized}.sql` |
+| BI dashboards (code) | [`dashboards/build_ier_dashboards.py`](dashboards/build_ier_dashboards.py) -> [`dashboards/grafana/json_ier/`](dashboards/grafana/json_ier) |
+
+**IER model.** `fact_inventory_snapshot` (lot x day, RANGE-partitioned by SnapshotDate, one partition per month,
+created on load), `fact_batch_production` (manufacturing order), `fact_replenishment` (inbound shipment line);
+new dimensions `dim_batch`, `dim_plant`, `dim_carrier` (SCD1) and `dim_inventory_profile` (junk); conformed
+`dim_medicine` (+ Type-1 replenishment policy columns), `dim_warehouse`, `dim_date` shared with SDI.
+Metrics computed in the DWH: Days Remaining Shelf Life + expiry buckets + value at risk, Days of Cover,
+Stockout Risk %, stock status (Stockout / Critical / Below safety stock / Healthy / Overstock), FEFO Compliance %,
+FEFO skip-lot check, OTIF %, order-to-receipt days.
+
+**4 Grafana BI dashboards** (folder *Pharma DWH - IER Business Intelligence*):
+
+| Dashboard | Question it answers |
+|---|---|
+| IER 1 - Executive overview | Is inventory healthy: no stockouts, no excess, no expiry waste? |
+| IER 2 - Regional stockout vs overstock monitor | Which warehouses and medicines are about to stock out, and where is excess stock? |
+| IER 3 - Near-expiry risk matrix | How much stock expires in 30/60/90 days, where, and what is it worth? |
+| IER 4 - FEFO compliance & replenishment | Are warehouses picking First-Expired-First-Out, and is replenishment on time? |
+
+Recorded run: R0 base -> R1 (2026-Q1) -> R2 (2026-Q2); snapshot partitions 36 -> 39 -> 42; 135,319 snapshot rows
+after R2; IER widget queries ~3-4 ms on the materialized views vs ~330-460 ms as star joins (Docker on Windows).
+
+> **Raw data warning:** if `data/raw/05_pharmacy_sales_data.csv` was ever opened in Excel, its dates and GS1 codes
+> are corrupted and every sales row is rejected. Repair it once with
+> `python scripts/repair_excel_csv.py data/raw/05_pharmacy_sales_data.csv` (see `docs/M3_VIDEO_GUIDE.md`).
+
 ## What the pipeline does
 
 ```
@@ -47,6 +83,8 @@ oversampling DAG ─► data/landing (CSVs + _READY manifest) ─► file-watche
    ─► ingestion: 6 files batch (validate ► COPY), IoT telemetry streamed in micro-batches
    ─► staging (Postgres, append-only ODS) ─► SDI star schema (SCD2/SCD1/junk/role-playing dims,
       2 facts) ─► materialized views ─► 7 dashboard queries
+   ─► IER mart (3 facts, monthly snapshot partitions) ─► 4 snapshot-layer MVs ─► 6 widget queries
+ier_daily_snapshot DAG (@daily) ─► re-derives stockout risk / expiry / FEFO metrics + quality checks
 every layer ─► ops schema ─► 4 Grafana dashboards (batch, streaming, storage, query)
 ```
 
@@ -62,6 +100,8 @@ src/transform/           transform.py          – runs sql/dwh step by step, lo
 src/query/               benchmark.py          – times every widget query
 src/pipeline/            config, db, schemas, tasks, storage_metrics
 sql/staging, sql/dwh     DDL + load SQL (star schema, SCD2, materialized views)
+sql/ier/                 IER mart: schema, dimension + fact loads, snapshot-layer materialized views
+scripts/                 repair_excel_csv.py - restores an Excel-damaged source CSV
 sql/queries/             7 widgets x {base, optimized}
 dashboards/grafana/      provisioned Grafana dashboards (JSON) + datasource
 dashboards/png/          rendered dashboards used in the report

@@ -21,7 +21,7 @@
    "clean_rows": 33,
    "dirty_rows_injected": 2,
    "dirty_breakdown": {
-    "bad_date": 1,
+    "negative_value": 1,
     "duplicate_key": 1
    },
    "carried_to_next_refresh": 0,
@@ -34,7 +34,7 @@
    "clean_rows": 73,
    "dirty_rows_injected": 2,
    "dirty_breakdown": {
-    "bad_number": 1,
+    "bad_date": 1,
     "duplicate_key": 1
    },
    "carried_to_next_refresh": 16,
@@ -47,10 +47,10 @@
    "clean_rows": 12800,
    "dirty_rows_injected": 52,
    "dirty_breakdown": {
-    "bad_number": 16,
-    "bad_date": 13,
-    "null_key": 10,
-    "negative_value": 12,
+    "bad_number": 17,
+    "negative_value": 14,
+    "bad_date": 12,
+    "null_key": 8,
     "duplicate_key": 1
    },
    "carried_to_next_refresh": 15049,
@@ -63,10 +63,10 @@
    "clean_rows": 20503,
    "dirty_rows_injected": 83,
    "dirty_breakdown": {
-    "negative_value": 21,
-    "null_key": 27,
+    "negative_value": 23,
     "bad_number": 15,
     "bad_date": 19,
+    "null_key": 25,
     "duplicate_key": 1
    },
    "carried_to_next_refresh": 0,
@@ -79,9 +79,10 @@
    "clean_rows": 2268,
    "dirty_rows_injected": 10,
    "dirty_breakdown": {
-    "null_key": 7,
-    "bad_number": 1,
+    "null_key": 5,
+    "bad_number": 2,
     "negative_value": 1,
+    "bad_date": 1,
     "duplicate_key": 1
    },
    "carried_to_next_refresh": 0,
@@ -95,9 +96,9 @@
    "dirty_rows_injected": 88,
    "dirty_breakdown": {
     "bad_date": 20,
+    "null_key": 21,
+    "negative_value": 22,
     "bad_number": 24,
-    "null_key": 20,
-    "negative_value": 23,
     "duplicate_key": 1
    },
    "carried_to_next_refresh": 1816,

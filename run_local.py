@@ -1,4 +1,4 @@
-"""Run the whole Milestone-1 pipeline without Airflow, in the same task order as the DAGs.
+"""Run the whole pipeline (SDI mart + IER mart) without Airflow, in the same task order as the DAGs.
 
     python run_local.py --init          # create schemas (ops, staging, dwh)
     python run_local.py --batch R0      # initial historical load (provided 2023-2025 files)
@@ -48,6 +48,10 @@ def run_refresh(batch_key):
         print("[transform] dimensions", tasks.transform_dimensions(batch_id, run_id), flush=True)
         print("[transform] facts", tasks.transform_facts(batch_id, run_id), flush=True)
         print("[optimize] materialized views", tasks.optimize(batch_id, run_id), flush=True)
+        print("[ier] dimensions", tasks.ier_dimensions(batch_id, run_id), flush=True)
+        print("[ier] facts", tasks.ier_facts(batch_id, run_id), flush=True)
+        print("[ier] daily snapshot layer", tasks.ier_daily_snapshot(batch_id, run_id), flush=True)
+        print("[ier] quality checks", tasks.ier_quality_checks(batch_id, run_id), flush=True)
         print("[query] benchmark", tasks.benchmark_queries(batch_id, run_id), flush=True)
         print("[storage]", tasks.capture_storage(batch_id, run_id), flush=True)
         tasks.end_run(run_id, "SUCCESS")

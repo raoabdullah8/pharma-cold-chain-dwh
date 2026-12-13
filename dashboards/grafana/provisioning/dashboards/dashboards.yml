@@ -11,3 +11,9 @@ providers:
     updateIntervalSeconds: 30
     options:
       path: /var/lib/grafana/dashboards_bi
+  - name: pharma-ier-bi-dashboards
+    folder: Pharma DWH - IER Business Intelligence
+    type: file
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards_ier

@@ -80,6 +80,40 @@ def optimize(batch_id, run_id=None):
     return refresh_aggregates(batch_id, run_id)
 
 
+# ---------------------------------------------------------------- IER mart (Milestone 3)
+def ier_dimensions(batch_id, run_id=None):
+    from src.transform.transform import load_ier_dimensions
+    return load_ier_dimensions(batch_id, run_id)
+
+
+def ier_facts(batch_id, run_id=None):
+    from src.transform.transform import load_ier_facts
+    return load_ier_facts(batch_id, run_id)
+
+
+def ier_daily_snapshot(batch_id, run_id=None):
+    """Refresh the IER snapshot layer (stock position, expiry risk, FEFO, replenishment MVs)."""
+    from src.transform.transform import refresh_ier_aggregates
+    return refresh_ier_aggregates(batch_id, run_id)
+
+
+def ier_quality_checks(batch_id, run_id=None, db=None):
+    """Post-load checks on the IER mart; a failed check raises so Airflow marks the task red."""
+    db = db or Database()
+    checks = {
+        "snapshot rows with unknown medicine": "SELECT COUNT(*) FROM dwh.fact_inventory_snapshot WHERE medicine_sk = -1",
+        "snapshot rows with unknown warehouse": "SELECT COUNT(*) FROM dwh.fact_inventory_snapshot WHERE warehouse_sk = -1",
+        "negative closing stock": "SELECT COUNT(*) FROM dwh.fact_inventory_snapshot WHERE closing_qty < 0",
+        "received > shipped on replenishment": "SELECT COUNT(*) FROM dwh.fact_replenishment WHERE received_qty > shipped_qty",
+        "snapshot rows outside a partition month": "SELECT COUNT(*) FROM ONLY dwh.fact_inventory_snapshot",
+    }
+    out = {name: int(db.scalar(sql) or 0) for name, sql in checks.items()}
+    bad = {k: v for k, v in out.items() if v}
+    if bad:
+        raise ValueError(f"IER data-quality checks failed: {bad}")
+    return out
+
+
 def benchmark_queries(batch_id, run_id=None):
     from src.query.benchmark import dashboard_refresh, run_benchmark
     summary = run_benchmark(batch_id, run_id)

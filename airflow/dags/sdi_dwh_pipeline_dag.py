@@ -8,6 +8,7 @@
         -> archive_landing_files
         -> transform.load_dimensions (SCD1/SCD2/junk) -> transform.load_facts
         -> optimize.refresh_materialized_views
+        -> ier_mart: load_ier_dimensions -> load_ier_facts -> ier_daily_snapshot -> ier_quality_checks
         -> [query.benchmark_widgets, storage.capture_metrics]
         -> end_run
 
@@ -101,6 +102,26 @@ def optimize(**context):
     return tasks.optimize(i["batch_id"], i["run_id"])
 
 
+def ier_dims(**context):
+    i = _ids(context)
+    return tasks.ier_dimensions(i["batch_id"], i["run_id"])
+
+
+def ier_facts(**context):
+    i = _ids(context)
+    return tasks.ier_facts(i["batch_id"], i["run_id"])
+
+
+def ier_snapshot(**context):
+    i = _ids(context)
+    return tasks.ier_daily_snapshot(i["batch_id"], i["run_id"])
+
+
+def ier_checks(**context):
+    i = _ids(context)
+    return tasks.ier_quality_checks(i["batch_id"], i["run_id"])
+
+
 def bench(**context):
     i = _ids(context)
     return tasks.benchmark_queries(i["batch_id"], i["run_id"])
@@ -118,13 +139,13 @@ def finish(**context):
 # ----------------------------------------------------------------- DAG
 with DAG(
     dag_id="sdi_dwh_pipeline",
-    description="Sales & Demand Intelligence mart: file-watcher ingestion, staging, star schema, query layer",
+    description="SDI + IER marts: file-watcher ingestion, staging, star schema, query layer",
     start_date=datetime(2026, 11, 1),
     schedule=timedelta(minutes=10),
     catchup=False,
     max_active_runs=1,
     default_args=DEFAULT_ARGS,
-    tags=["sdi", "dwh", "milestone1"],
+    tags=["sdi", "ier", "dwh", "milestone1", "milestone3"],
 ) as dag:
     wait = PythonSensor(task_id="wait_for_landing_files", python_callable=find_manifest,
                         poke_interval=30, timeout=9 * 60, mode="reschedule", soft_fail=True)
@@ -147,8 +168,19 @@ with DAG(
         t_dims >> t_facts
 
     t_opt = PythonOperator(task_id="refresh_materialized_views", python_callable=optimize)
+
+    # Milestone 3: Inventory, Expiry & Replenishment mart (conformed dims come from the SDI transform)
+    with TaskGroup("ier_mart") as g_ier:
+        i_dims = PythonOperator(task_id="load_ier_dimensions", python_callable=ier_dims)
+        i_facts = PythonOperator(task_id="load_ier_facts", python_callable=ier_facts)
+        i_snap = PythonOperator(task_id="ier_daily_snapshot", python_callable=ier_snapshot)
+        i_chk = PythonOperator(task_id="ier_quality_checks", python_callable=ier_checks, retries=0)
+        i_dims >> i_facts >> i_snap >> i_chk
     t_bench = PythonOperator(task_id="benchmark_dashboard_queries", python_callable=bench)
     t_store = PythonOperator(task_id="capture_storage_metrics", python_callable=storage)
     t_end = PythonOperator(task_id="end_run", python_callable=finish)
 
-    wait >> t_start >> g_ingest >> t_archive >> g_transform >> t_opt >> [t_bench, t_store] >> t_end
+    wait >> t_start >> g_ingest >> t_archive >> g_transform >> [t_opt, g_ier]
+    [t_opt, g_ier] >> t_bench
+    [t_opt, g_ier] >> t_store
+    [t_bench, t_store] >> t_end
