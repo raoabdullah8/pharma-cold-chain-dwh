@@ -1,4 +1,4 @@
-# Pharma Cold Chain DWH + BI — Phase 1: Sales & Demand Intelligence (SDI), Phase 2: Inventory, Expiry & Replenishment (IER)
+# Pharma Cold Chain DWH + BI — Phase 1: Sales & Demand Intelligence (SDI), Phase 2: Inventory, Expiry & Replenishment (IER), Phase 3: End-to-End Traceability (EET)
 
 Intelligent Data Architectures, Fall 2026
 
@@ -39,6 +39,39 @@ Intelligent Data Architectures, Fall 2026
 
 Every dashboard shows last refresh, latest batch and data-through at the top, so each refresh (R0 → R1 → R2) is visible.
 Tip: Grafana pauses auto-refresh in background tabs — press F5 on a dashboard before presenting it.
+
+## Milestone 4 (EET: End-to-End Traceability & Cold-Chain Performance) deliverables
+
+| Deliverable | Where |
+|---|---|
+| Project report (PDF, 5 pages) | [`Milestone.4.Report.pdf`](Milestone.4.Report.pdf) (editable: [`docs/Milestone.4.Report.docx`](docs/Milestone.4.Report.docx)) |
+| Excel files | [`Milestone.4.EET.DWH.Excel.xlsx`](Milestone.4.EET.DWH.Excel.xlsx), [`Milestone.4.EET.BI.Excel.xlsx`](Milestone.4.EET.BI.Excel.xlsx) (built by [`docs/build_m4_excel.py`](docs/build_m4_excel.py)) |
+| Demo video (max 5 min, DWH + dashboards refreshed twice) | `Milestone.4.EET.DWH.BI.Video.mp4` in the shared Google Drive folder (recording guide: [`docs/M4_VIDEO_GUIDE.md`](docs/M4_VIDEO_GUIDE.md)) |
+| EET star schema + loads | [`sql/eet/`](sql/eet) (schema, dimension loads, fact loads, materialized views) |
+| Airflow | `eet_mart` task group in [`sdi_dwh_pipeline_dag.py`](airflow/dags/sdi_dwh_pipeline_dag.py) + new [`eet_telemetry_microbatch_dag.py`](airflow/dags/eet_telemetry_microbatch_dag.py) (every 2 minutes) |
+| Widget queries | `sql/queries/E1-E6_*.{base,optimized}.sql` |
+| BI dashboards (code) | [`dashboards/build_eet_dashboards.py`](dashboards/build_eet_dashboards.py) -> [`dashboards/grafana/json_eet/`](dashboards/grafana/json_eet) |
+
+**EET model.** `fact_telemetry_reading` (one row per sensor reading, RANGE-partitioned by month, with dynamic range
+validation: deviation from the 2-8 C / 15-25 C range of the goods, severity Minor / Major / Critical),
+`fact_thermal_exposure_hourly` (device x hour, incl. Mean Kinetic Temperature and excursion minutes),
+`fact_excursion_event` (consecutive out-of-range readings = one event, gaps-and-islands) and
+`fact_shipment_traceability` (accumulating snapshot per shipment: OTIF, freight cost, in-transit exposure);
+new dims `dim_device`, `dim_shipment` (= vehicle / container); alerts in `ops.eet_alert`. Reuses `dim_date`,
+`dim_warehouse`, `dim_medicine` (SDI) and `dim_batch`, `dim_plant`, `dim_carrier` (IER): the final fact constellation.
+
+**4 Grafana BI dashboards** (folder *Pharma DWH - EET Traceability & Cold Chain*):
+
+| Dashboard | Question it answers |
+|---|---|
+| EET 1 - Cold-chain compliance overview | Is every batch kept within its range, and which batches must QA review? |
+| EET 2 - Live temperature & humidity excursion heatmaps | Where and when do warehouse zones and in-transit loads leave their range? |
+| EET 3 - Carrier OTIF & freight cost efficiency | Which carriers deliver on time and in full, at what freight cost? |
+| EET 4 - End-to-end batch traceability | For any batch: where made, how shipped, where stored, ever out of range? |
+
+Recorded run: R0 -> R1 -> R2; telemetry partitions 36 -> 39 -> 42; 336,686 readings, 908 excursion events (all in
+warehouse zones), 131 open alerts, 126 of 640 batches flagged for QA review; EET widget queries ~9 ms on the
+materialized views vs ~360 ms as star joins; 0 % query errors.
 
 ## Milestone 3 (IER: Inventory, Expiry & Replenishment) deliverables
 
@@ -85,6 +118,8 @@ oversampling DAG ─► data/landing (CSVs + _READY manifest) ─► file-watche
       2 facts) ─► materialized views ─► 7 dashboard queries
    ─► IER mart (3 facts, monthly snapshot partitions) ─► 4 snapshot-layer MVs ─► 6 widget queries
 ier_daily_snapshot DAG (@daily) ─► re-derives stockout risk / expiry / FEFO metrics + quality checks
+   ─► EET mart (4 facts, monthly telemetry partitions) ─► 3 views ─► 6 widget queries
+eet_telemetry_microbatch DAG (every 2 min) ─► validates new IoT readings, hourly exposure, excursion events, alerts
 every layer ─► ops schema ─► 4 Grafana dashboards (batch, streaming, storage, query)
 ```
 
@@ -101,6 +136,7 @@ src/query/               benchmark.py          – times every widget query
 src/pipeline/            config, db, schemas, tasks, storage_metrics
 sql/staging, sql/dwh     DDL + load SQL (star schema, SCD2, materialized views)
 sql/ier/                 IER mart: schema, dimension + fact loads, snapshot-layer materialized views
+sql/eet/                 EET mart: telemetry / exposure / excursion / shipment facts, cold-chain views
 scripts/                 repair_excel_csv.py - restores an Excel-damaged source CSV
 sql/queries/             7 widgets x {base, optimized}
 dashboards/grafana/      provisioned Grafana dashboards (JSON) + datasource

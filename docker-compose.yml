@@ -76,6 +76,8 @@ services:
       - ./dashboards/grafana/json:/var/lib/grafana/dashboards
       - ./dashboards/grafana/json_bi:/var/lib/grafana/dashboards_bi
       - ./dashboards/grafana/json_ier:/var/lib/grafana/dashboards_ier
+      - ./dashboards/grafana/json_eet:/var/lib/grafana/dashboards_eet
+      - ./dashboards/grafana/json_ai:/var/lib/grafana/dashboards_ai
     ports: ["3000:3000"]
     depends_on: [postgres]
 

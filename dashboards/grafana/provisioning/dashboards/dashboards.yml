@@ -17,3 +17,15 @@ providers:
     updateIntervalSeconds: 30
     options:
       path: /var/lib/grafana/dashboards_ier
+  - name: pharma-eet-bi-dashboards
+    folder: Pharma DWH - EET Traceability & Cold Chain
+    type: file
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards_eet
+  - name: pharma-ai-enterprise-dashboards
+    folder: Pharma DWH - AI Enterprise 360 & Observability
+    type: file
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards_ai
