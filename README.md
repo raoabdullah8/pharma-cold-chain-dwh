@@ -15,7 +15,7 @@ Intelligent Data Architectures, Fall 2026
 |---|---|
 | Project report (PDF, 5 pages) | [`Milestone.1.SDI.DWH.Report.pdf`](Milestone.1.SDI.DWH.Report.pdf) |
 | Excel file | [`Milestone.1.SDI.DWH.Excel.xlsx`](Milestone.1.SDI.DWH.Excel.xlsx) |
-| Demo video (max 5 min) | `Milestone.1.SDI.DWH.Video.mp4` in the shared Google Drive folder: [https://drive.google.com/drive/folders/1PfKjvEZmVGX5ip7tFsEGPkSEFe8jnQ4w](https://drive.google.com/drive/folders/1PfKjvEZmVGX5ip7tFsEGPkSEFe8jnQ4w) (script: [`docs/video_script.md`](docs/video_script.md)) |
+| Demo video (max 5 min) | `Milestone.1.SDI.DWH.Video.mp4` in the shared Google Drive folder: [https://drive.google.com/drive/folders/1PfKjvEZmVGX5ip7tFsEGPkSEFe8jnQ4w](https://drive.google.com/drive/folders/1PfKjvEZmVGX5ip7tFsEGPkSEFe8jnQ4w) |
 | All code (Airflow etc.) | `airflow/dags`, `src`, `sql`, `dashboards` |
 | Oversampled data + data dictionary | [`data/oversampled/`](data/oversampled) and its [`DATA_DICTIONARY.md`](data/oversampled/DATA_DICTIONARY.md) |
 
@@ -47,7 +47,7 @@ Tip: Grafana pauses auto-refresh in background tabs — press F5 on a dashboard 
 | Report (4 pages) | `Milestone.5.Report.pdf` (source `docs/Milestone.5.Report.docx`) |
 | DWH workbook | `Milestone.5.AI.DWH.Excel.xlsx` |
 | BI workbook | `Milestone.5.AI.BI.Excel.xlsx` |
-| Video | `Milestone.5.AI.DWH.BI.Video.mp4` (link in `github_link.txt`; recording guide `docs/VIDEO_GUIDE_M3_M4_M5_for_Rao.md`) |
+| Video | `Milestone.5.AI.DWH.BI.Video.mp4` (link in `github_link.txt`) |
 
 **What it adds**
 - **AI DWH** (`sql/ai/`): `fact_inventory_360_daily` (day x warehouse x medicine: demand, inbound, on hand, near-expiry and
@@ -73,7 +73,7 @@ docker compose exec airflow airflow dags trigger pharma_realtime_simulator --con
 |---|---|
 | Project report (PDF, 5 pages) | [`Milestone.4.Report.pdf`](Milestone.4.Report.pdf) (editable: [`docs/Milestone.4.Report.docx`](docs/Milestone.4.Report.docx)) |
 | Excel files | [`Milestone.4.EET.DWH.Excel.xlsx`](Milestone.4.EET.DWH.Excel.xlsx), [`Milestone.4.EET.BI.Excel.xlsx`](Milestone.4.EET.BI.Excel.xlsx) |
-| Demo video (max 5 min, DWH + dashboards refreshed twice) | `Milestone.4.EET.DWH.BI.Video.mp4` in the shared Google Drive folder (recording guide: [`docs/M4_VIDEO_GUIDE.md`](docs/M4_VIDEO_GUIDE.md)) |
+| Demo video (max 5 min, DWH + dashboards refreshed twice) | `Milestone.4.EET.DWH.BI.Video.mp4` in the shared Google Drive folder |
 | EET star schema + loads | [`sql/eet/`](sql/eet) (schema, dimension loads, fact loads, materialized views) |
 | Airflow | `eet_mart` task group in [`sdi_dwh_pipeline_dag.py`](airflow/dags/sdi_dwh_pipeline_dag.py) + new [`eet_telemetry_microbatch_dag.py`](airflow/dags/eet_telemetry_microbatch_dag.py) (every 2 minutes) |
 | Widget queries | `sql/queries/E1-E6_*.{base,optimized}.sql` |
@@ -106,7 +106,7 @@ materialized views vs ~360 ms as star joins; 0 % query errors.
 |---|---|
 | Project report (PDF, 5 pages) | [`Milestone.3.Report.pdf`](Milestone.3.Report.pdf) (editable: [`docs/Milestone.3.Report.docx`](docs/Milestone.3.Report.docx)) |
 | Excel files | [`Milestone.3.IER.DWH.Excel.xlsx`](Milestone.3.IER.DWH.Excel.xlsx), [`Milestone.3.IER.BI.Excel.xlsx`](Milestone.3.IER.BI.Excel.xlsx) |
-| Demo video (max 5 min, DWH + dashboards refreshed twice) | `Milestone.3.IER.DWH.BI.Video.mp4` in the shared Google Drive folder (recording guide: [`docs/M3_VIDEO_GUIDE.md`](docs/M3_VIDEO_GUIDE.md)) |
+| Demo video (max 5 min, DWH + dashboards refreshed twice) | `Milestone.3.IER.DWH.BI.Video.mp4` in the shared Google Drive folder |
 | IER star schema + loads | [`sql/ier/`](sql/ier) (schema, dimension loads, fact loads, materialized views) |
 | Airflow | `ier_mart` task group in [`sdi_dwh_pipeline_dag.py`](airflow/dags/sdi_dwh_pipeline_dag.py) + new [`ier_daily_snapshot_dag.py`](airflow/dags/ier_daily_snapshot_dag.py) (@daily) |
 | Widget queries | `sql/queries/I1-I6_*.{base,optimized}.sql` |
@@ -134,7 +134,7 @@ after R2; IER widget queries ~3-4 ms on the materialized views vs ~330-460 ms as
 
 > **Raw data warning:** if `data/raw/05_pharmacy_sales_data.csv` was ever opened in Excel, its dates and GS1 codes
 > are corrupted and every sales row is rejected. Repair it once with
-> `python scripts/repair_excel_csv.py data/raw/05_pharmacy_sales_data.csv` (see `docs/M3_VIDEO_GUIDE.md`).
+> `python scripts/repair_excel_csv.py data/raw/05_pharmacy_sales_data.csv`.
 
 ## What the pipeline does
 
