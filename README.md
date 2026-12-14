@@ -44,8 +44,8 @@ Tip: Grafana pauses auto-refresh in background tabs — press F5 on a dashboard 
 
 | Deliverable | File |
 |---|---|
-| Report (4 pages) | `Milestone.5.Report.pdf` (source `docs/Milestone.5.Report.docx`, built by `docs/build_m5_report.js`) |
-| DWH workbook | `Milestone.5.AI.DWH.Excel.xlsx` (built by `docs/build_m5_excel.py`) |
+| Report (4 pages) | `Milestone.5.Report.pdf` (source `docs/Milestone.5.Report.docx`) |
+| DWH workbook | `Milestone.5.AI.DWH.Excel.xlsx` |
 | BI workbook | `Milestone.5.AI.BI.Excel.xlsx` |
 | Video | `Milestone.5.AI.DWH.BI.Video.mp4` (link in `github_link.txt`; recording guide `docs/VIDEO_GUIDE_M3_M4_M5_for_Rao.md`) |
 
@@ -72,7 +72,7 @@ docker compose exec airflow airflow dags trigger pharma_realtime_simulator --con
 | Deliverable | Where |
 |---|---|
 | Project report (PDF, 5 pages) | [`Milestone.4.Report.pdf`](Milestone.4.Report.pdf) (editable: [`docs/Milestone.4.Report.docx`](docs/Milestone.4.Report.docx)) |
-| Excel files | [`Milestone.4.EET.DWH.Excel.xlsx`](Milestone.4.EET.DWH.Excel.xlsx), [`Milestone.4.EET.BI.Excel.xlsx`](Milestone.4.EET.BI.Excel.xlsx) (built by [`docs/build_m4_excel.py`](docs/build_m4_excel.py)) |
+| Excel files | [`Milestone.4.EET.DWH.Excel.xlsx`](Milestone.4.EET.DWH.Excel.xlsx), [`Milestone.4.EET.BI.Excel.xlsx`](Milestone.4.EET.BI.Excel.xlsx) |
 | Demo video (max 5 min, DWH + dashboards refreshed twice) | `Milestone.4.EET.DWH.BI.Video.mp4` in the shared Google Drive folder (recording guide: [`docs/M4_VIDEO_GUIDE.md`](docs/M4_VIDEO_GUIDE.md)) |
 | EET star schema + loads | [`sql/eet/`](sql/eet) (schema, dimension loads, fact loads, materialized views) |
 | Airflow | `eet_mart` task group in [`sdi_dwh_pipeline_dag.py`](airflow/dags/sdi_dwh_pipeline_dag.py) + new [`eet_telemetry_microbatch_dag.py`](airflow/dags/eet_telemetry_microbatch_dag.py) (every 2 minutes) |
@@ -105,7 +105,7 @@ materialized views vs ~360 ms as star joins; 0 % query errors.
 | Deliverable | Where |
 |---|---|
 | Project report (PDF, 5 pages) | [`Milestone.3.Report.pdf`](Milestone.3.Report.pdf) (editable: [`docs/Milestone.3.Report.docx`](docs/Milestone.3.Report.docx)) |
-| Excel files | [`Milestone.3.IER.DWH.Excel.xlsx`](Milestone.3.IER.DWH.Excel.xlsx), [`Milestone.3.IER.BI.Excel.xlsx`](Milestone.3.IER.BI.Excel.xlsx) (built by [`docs/build_m3_excel.py`](docs/build_m3_excel.py)) |
+| Excel files | [`Milestone.3.IER.DWH.Excel.xlsx`](Milestone.3.IER.DWH.Excel.xlsx), [`Milestone.3.IER.BI.Excel.xlsx`](Milestone.3.IER.BI.Excel.xlsx) |
 | Demo video (max 5 min, DWH + dashboards refreshed twice) | `Milestone.3.IER.DWH.BI.Video.mp4` in the shared Google Drive folder (recording guide: [`docs/M3_VIDEO_GUIDE.md`](docs/M3_VIDEO_GUIDE.md)) |
 | IER star schema + loads | [`sql/ier/`](sql/ier) (schema, dimension loads, fact loads, materialized views) |
 | Airflow | `ier_mart` task group in [`sdi_dwh_pipeline_dag.py`](airflow/dags/sdi_dwh_pipeline_dag.py) + new [`ier_daily_snapshot_dag.py`](airflow/dags/ier_daily_snapshot_dag.py) (@daily) |
