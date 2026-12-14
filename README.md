@@ -40,6 +40,33 @@ Intelligent Data Architectures, Fall 2026
 Every dashboard shows last refresh, latest batch and data-through at the top, so each refresh (R0 → R1 → R2) is visible.
 Tip: Grafana pauses auto-refresh in background tabs — press F5 on a dashboard before presenting it.
 
+## Milestone 5 (Bonus - AI: All Integrated data mart, Enterprise Fact Constellation) deliverables
+
+| Deliverable | File |
+|---|---|
+| Report (4 pages) | `Milestone.5.Report.pdf` (source `docs/Milestone.5.Report.docx`, built by `docs/build_m5_report.js`) |
+| DWH workbook | `Milestone.5.AI.DWH.Excel.xlsx` (built by `docs/build_m5_excel.py`) |
+| BI workbook | `Milestone.5.AI.BI.Excel.xlsx` |
+| Video | `Milestone.5.AI.DWH.BI.Video.mp4` (link in `github_link.txt`; recording guide `docs/VIDEO_GUIDE_M3_M4_M5_for_Rao.md`) |
+
+**What it adds**
+- **AI DWH** (`sql/ai/`): `fact_inventory_360_daily` (day x warehouse x medicine: demand, inbound, on hand, near-expiry and
+  cold-chain-exposed stock) built by drill-across of sales, replenishment, inventory and telemetry facts; views
+  `mv_ai_position_latest` (recommended action + quantity), `mv_ai_weekly_flow`, `mv_ai_monthly_balance`.
+- **Master orchestration** (`airflow/dags/sdi_dwh_pipeline_dag.py`): cross-mart dependency sensors (IER -> SDI dims,
+  EET -> IER, AI -> all marts), retries with exponential back-off, `sla_monitoring` -> `ops.sla_status`, Airflow task SLA.
+- **24/7 real-time simulator** (`src/generator/realtime_simulator.py`, DAG `pharma_realtime_simulator`): 7 producer
+  threads stream a quarter in event-time order; logs to `ops.simulator_log`.
+- **Dashboards** (`dashboards/build_ai_dashboards.py` -> `dashboards/grafana/json_ai/`): AI 1 360-Degree Inventory
+  Intelligence, AI 2 Inventory Action Centre, AI 3 Medicine 360 Deep-dive, DE 5 Pipeline Observability.
+- **Query layer**: `sql/queries/A1-A4` (multi-fact join 72-499 ms -> materialized view 0.4-4.9 ms).
+
+**Run R1 / R2 through the simulator**
+```powershell
+docker compose exec airflow airflow dags trigger pharma_realtime_simulator --conf '{\"refresh\": \"R1\"}'
+docker compose exec airflow airflow dags trigger pharma_realtime_simulator --conf '{\"refresh\": \"R2\"}'
+```
+
 ## Milestone 4 (EET: End-to-End Traceability & Cold-Chain Performance) deliverables
 
 | Deliverable | Where |
