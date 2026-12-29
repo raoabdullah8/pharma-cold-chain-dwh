@@ -2,6 +2,9 @@ GitHub repository: https://github.com/raoabdullah8/pharma-cold-chain-dwh
 Demo videos (Google Drive folder): https://drive.google.com/drive/folders/1PfKjvEZmVGX5ip7tFsEGPkSEFe8jnQ4w
   - Milestone.1.SDI.DWH.Video.mp4
   - Milestone.2.SDI.BI.Video.mp4
+  - Milestone.3.SDI.BI.Video.mp4
+  - Milestone.4.SDI.BI.Video.mp4
+  - Milestone.5.SDI.BI.Video.mp4
 
 Group members:
 1. Rao Abdullah - 29006
